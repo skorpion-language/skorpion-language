@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (main) {
         const blocks = main.querySelectorAll(':scope > div');
         const navLinks = document.querySelectorAll('[data-link]');
+        const globalEl = document.querySelector('.global');
 
         function updateActiveLink(activeId) {
             navLinks.forEach(link => {
@@ -46,6 +47,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 target.addEventListener('animationend', () => {
                     target.classList.remove('fadeDown');
                 }, { once: true });
+            }
+
+            // === Скрываем Description на Playground ===
+            if (globalEl) {
+                if (targetId === 'playground') {
+                    globalEl.classList.remove('show-description');
+                }
             }
 
             if (updateUrl) {

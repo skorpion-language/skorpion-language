@@ -96,6 +96,7 @@ body {
   padding: 12px;
   background-color: var(--bg-base);
   color: var(--text-base);
+  line-height: 1.2;
 }
 
 .global {
@@ -238,7 +239,7 @@ hr { border: none; border-bottom: 1px solid var(--border-base); }
   background: var(--bg-section);
 }
 
-.card { margin: var(--rad-normal) 0; display: flex; flex-direction: column; }
+.card { margin: var(--rad-normal) 0 0 0; display: flex; flex-direction: column; }
 a {
   position: relative;
   /* font-size: 0.8rem; */ padding: var(--rad-inner) 0;
@@ -288,6 +289,16 @@ li.latest { padding-left: calc(var(--rad-normal) * 2); }
   vertical-align: middle;
 }
 
+textarea {
+  resize: none;
+  border-radius: var(--rad-inner);
+  color: var(--text-base);
+  padding: var(--rad-inner);
+  border: 1px solid var(--border-quote);
+  background: var(--bg-ui-element-quote);
+}
+textarea::placeholder { color: var(--text-mut); }
+
 blockquote {
   border-left: 3px solid var(--border-quote);
   margin-left: calc(var(--rad-normal) / 2);
@@ -295,6 +306,7 @@ blockquote {
   padding: var(--rad-normal) calc(var(--rad-normal) / 2) var(--rad-normal) calc(var(--rad-normal) * 1.5);
   background: var(--bg-ui-element-quote);
 }
+blockquote > * { line-height: 1.4; }
 blockquote > strong { color: var(--text-sel); }
 .card:has(.table) { margin-bottom: 0; }
 .table {
@@ -490,6 +502,7 @@ blockquote > strong { color: var(--text-sel); }
   border: 2px solid var(--border-base);
   border-radius: var(--rad-inner);
   overflow: hidden;
+  line-height: unset;
   font-family: "nfso", "Anonymous Pro", monospace;
   /* font-size: 0.8rem; */
 }
@@ -594,6 +607,7 @@ blockquote > strong { color: var(--text-sel); }
 .code-comment { color: var(--text-mut); }
 .code-num { color: var(--accent-green); }
 .code-op { color: var(--accent-light-blue); }
+
 .fadeDown { animation: fadeDown 0.3s ease-out; }
 @keyframes fadeDown {
   0% { transform: translateY(5px); opacity: 0; }
@@ -602,4 +616,175 @@ blockquote > strong { color: var(--text-sel); }
 @keyframes fadeUpClose {
   0% { transform: translateY(0px); opacity: 1; }
   100% { transform: translateY(5px); opacity: 0; }
+}
+
+/* === Live highlight editor === */
+.editor {
+  margin-top: var(--rad-normal);
+  background: var(--bg-section);
+  border: 2px solid var(--border-base);
+  border-radius: var(--rad-inner);
+  overflow: hidden;
+  font-family: "nfso", "Anonymous Pro", monospace;
+}
+
+.editor .code-header {
+  grid-template-columns: auto auto 1fr auto auto auto auto auto;
+  grid-template-areas:
+    "co file . run copy rawbtn downbtn clear ."
+    "co lang . run copy rawbtn downbtn clear .";
+}
+
+.editor .code-header .runbtn { grid-area: run; grid-row: 1 / 3; }
+.editor .code-header .copy { grid-area: copy; grid-row: 1 / 3; }
+.editor .code-header .rawbtn { grid-area: rawbtn; grid-row: 1 / 3; }
+.editor .code-header .downbtn { grid-area: downbtn; grid-row: 1 / 3; }
+
+/* Блок Clear */
+.clear-group { grid-area: clear; grid-row: 1 / 3; display: flex; position: relative; }
+.clear-group .clearbtn { width: 100%; }
+.clear-group .clear-confirm { display: none; gap: var(--rad-inner); }
+.clear-group.is-confirming .clearbtn { display: none; }
+.clear-group.is-confirming .clear-confirm { display: flex; }
+.clear-confirm .button { background: transparent; }
+.clear-confirm .button.danger { color: var(--accent-red); border-color: var(--accent-red); }
+.clear-confirm .button.danger:hover { background: var(--accent-red); color: var(--bg-base); }
+
+/* Контейнер анимации */
+.editor-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease-out;
+  background: var(--bg-ui-element-code);
+  color: var(--text-light);
+}
+.editor-content.is-open {
+  grid-template-rows: 1fr;
+}
+
+/* Обновляем сетку для 3 элементов: линии, подсветка, ввод */
+.editor-content-inner {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 3em 1fr; /* 3em под цифры, 1fr под текст */
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.editor-content.is-open .editor-content-inner {
+  opacity: 1;
+}
+
+/* Слой с номерами строк */
+.editor-lines {
+  grid-area: 1 / 1; /* Первая колонка */
+  padding: var(--rad-normal) 0; /* Сверху/снизу как у текста, по бокам 0 */
+  font: inherit;
+  line-height: 1.6;
+  color: var(--text-mut);
+  text-align: right;
+  padding-right: var(--rad-normal);
+  user-select: none;
+  pointer-events: none;
+  border-right: 1px solid var(--border-base);
+  z-index: 2;
+  overflow: hidden;
+  white-space: pre;
+}
+
+/* Слои: текст и подсветка в одной ячейке */
+.editor-highlight, .editor-input {
+  grid-area: 1 / 2;
+  padding: var(--rad-normal);
+  margin: 0;
+  border: 0;
+  font: inherit;
+  line-height: 1.6;
+  letter-spacing: inherit;
+  tab-size: 2;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(5 * 1.6em + 2 * var(--rad-normal)); /* Минимум 10 строк */
+}
+
+.editor-highlight {
+  pointer-events: none;
+  color: var(--text-light);
+  background: transparent;
+  z-index: 0;
+  overflow: hidden;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.editor-highlight::-webkit-scrollbar { display: none; }
+.editor-highlight code { font: inherit; white-space: inherit; display: block; }
+
+.editor-input {
+  color: transparent;
+  caret-color: var(--text-light);
+  background: transparent;
+  resize: none;
+  outline: none;
+  z-index: 1;
+  -webkit-text-fill-color: transparent;
+  cursor: text;
+  pointer-events: auto;
+  overflow: hidden; /* Скрываем скролл у самого textarea */
+}
+
+.editor-input::selection { background: var(--bg-ui-element-sel); color: transparent; -webkit-text-fill-color: transparent; }
+
+.ghost-text {
+  color: var(--text-mut);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* Цвета токенов */
+.editor .code-kw { color: var(--accent-red); }
+.editor .code-type { color: var(--accent-blue); }
+.editor .code-func { color: var(--accent-purple); }
+.editor .code-str { color: var(--accent-yellow); }
+.editor .code-comment { color: var(--text-mut); }
+.editor .code-num { color: var(--accent-green); }
+.editor .code-op { color: var(--accent-light-blue); }
+
+/* Запрещаем открывать description на вкладке playground */
+body:has(#playground[style*="display: block"]) .global.show-description {
+    grid-template-columns: 1fr 4fr 0fr !important; 
+}
+
+body:has(#playground[style*="display: block"]) .global.show-description section.main {
+    margin-right: calc(-1 * var(--rad-normal));
+}
+
+body:has(#playground[style*="display: block"]) .global.show-description section.rightmenu {
+    margin-right: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease-out;
+}
+
+body:has(#playground[style*="display: block"]) .global.show-description section.rightmenu {
+    display: none !important; /* Жестко скрываем на Playground */
+}
+
+/* Разрешаем перенос строк в блоке вывода */
+#pg-output {
+    white-space: pre-wrap !important; /* Сохраняем пробелы, но разрешаем перенос */
+    overflow-wrap: anywhere;          /* Ломаем длинные слова (JSON), если они не влезают */
+    word-break: break-all;
+}
+
+#pg-output .code-content-inner {
+    white-space: pre-wrap !important;
+}
+
+#pg-output .code-line {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+    word-break: break-all;
 }

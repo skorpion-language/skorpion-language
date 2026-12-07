@@ -64,6 +64,25 @@
                     </div>
                   </div>
                 </div>
+                
+                <div class="accordion">
+                  <button class="accordion__summary" type="button" aria-expanded="false">
+                    <span class="accordion__icon" aria-hidden="true"></span>
+                    <span class="accordion__title">Playground</span>
+                  </button>
+                  <div class="accordion__content">
+                    <div class="accordion__inner">
+                        <ul>
+                            <li>
+                                <a data-link="playground.about">About</a>
+                            </li>
+                            <li>
+                                <a data-link="playground">Playground</a>
+                            </li>
+                        </ul>
+                    </div>
+                  </div>
+                </div>
             </section>
             <section class="main" id="main">
                 <div id="home.main">
@@ -79,7 +98,7 @@ void main(arr args) {
                 </div>
                 <div id="home.about">
                     <h2>About Skorpion</h2>
-                    <p><b data-description="Hello ☺">Skorpion</b> is high-level native-compile programming language with a static types and Garbage Collector (Compile-time GC).</p>
+                    <p><b>Skorpion</b> is high-level native-compile programming language with a static types and Garbage Collector (Compile-time GC).</p>
                 </div>
                 <div id="download.skorpion">
                     <h2>Download Skorpion</h2>
@@ -89,6 +108,61 @@ void main(arr args) {
                             <li class="latest"><a data-link="download.skoprion.v2026_11_b01">2026.11-b01</a></li>
                             <li><span class="mut">The start of history</span></li>
                         </ul>
+                    </div>
+                </div>
+                <div id="playground.about">
+                    <h2>About Playground</h2>
+                    <div class="card">
+                        <h5 class="chapter-head"><span class="title">What Is It?</span> <span class="icon">&#xec80;</span></h5>
+                        <blockquote>
+                            <strong>&#xea74; INFO</strong>
+                            <p>A playground (sandbox) is an environment where you can test a programming language and experiment with a simplified version of it.</p>
+
+                            <p>It features the same syntax but offers far fewer capabilities and imposes more restrictions. For instance, access to the Foreign Function Interface (FFI) for the C programming language is disabled. The use of built-in language functions is also limited: <span class="badge"><b>input()</b></span> from the <span class="badge"><b>std/io</b></span> module does not work, and the <span class="badge"><b>std/files</b></span> and <span class="badge"><b>std/network</b></span> modules are completely disabled.</p>
+
+                            <p>Although the language is simplified—due to security considerations and technical constraints—it still supports working with literals (all types are included), emulates asynchronous operations, and retains full functionality for standard functions, logical operators, and built-in utilities like <span class="badge"><b>type()</b></span>, <span class="badge"><b>detruncate()</b></span>, and others.</p>
+
+                            <p>The use of libraries (<span class="badge"><b>.sklib</b></span>), packages (<span class="badge"><b>.skpkg</b></span>), configuration files (<span class="badge"><b>.spc</b></span>), and package settings files (<span class="badge"><b>.skd</b></span>) is restricted.</p>
+
+                            <p>Because of these configuration limitations, the built-in functions <span class="badge"><b>getConfig()</b></span> and <span class="badge"><b>getConfigField()</b></span> return predefined, placeholder values.</p>
+
+                            <p>You cannot fully grasp the advantages of Skorpion within this playground environment. To ensure compatibility with JavaScript, the natively compiled Skorpion language has been adapted here to function more like a dynamic language. The compiler itself remains unchanged, and it still features minimal runtime error reporting; you can download the full, unrestricted version here: <a data-link="download.skorpion">Download Skorpion</a>.</p>
+                        </blockquote>
+                    </div>
+                </div>
+                <div id="playground">
+                    <h2>Skorpion Playground</h2>
+                    <div class="card">
+                        <blockquote>
+                            <strong>&#xea6c; PLEASE NOTE</strong>
+                            <p>The playground is merely an emulation of the compiler's behavior. It MAY differ from the actual behavior of the compiler, as it is not feasible to replicate every detail of the compiler. The playground holds NO real educational value; it is simply a way to test the language before installation.</p>
+
+                            <p>
+                                For security reasons, certain features have been removed. For example, the following do not work:
+                                <ul>
+                                    <li>The <span class="badge"><b>includeC</b></span> block;</li>
+                                    <li>Most of the standard library (e.g., <span class="badge"><b>std/network</b></span>, <span class="badge"><b>std/files</b></span>, etc.);</li>
+                                    <li>Libraries (<span class="badge"><b>.sklib</b></span>), packages (<span class="badge"><b>.skpkg</b></span>), lists of portable files (<span class="badge"><b>.skd</b></span>), and configuration (<span class="badge"><b>.spc</b></span>).</li>
+                                </ul>
+                            </p>
+
+A complete list of unsupported features can be found here: <a data-link="playground.about">About Playground</a>.</p>
+                        </blockquote>
+                        <h6>Input</h6>
+                        <div class="editor" data-file="playground.sk" data-lang="sk">
+                            <div class="editor-content">
+                                <div class="editor-content-inner">
+                                    <div class="editor-lines"></div>
+                                    <pre class="editor-highlight" aria-hidden="true"><code></code></pre>
+                                    <textarea class="editor-input" data-highlight spellcheck="false"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h6>Output</h6>
+                        <div class="code-block" data-file="output.txt" data-lang="cmd">
+                            <div class="code-content" id="pg-output">\x1b[90mThe program output will be here...</div>
+                        </div>
                     </div>
                 </div>
                 <div id="download.more">
@@ -192,6 +266,7 @@ void main(arr args) {
         
         <script src="../assets/src/details.js"></script>
         <script src="../assets/src/nav.js"></script>
+        <script src="../assets/src/run.js"></script>
         <script src="../assets/src/code.js"></script>
         <script src="../assets/src/options.js"></script>
         <script src="../assets/src/settings.js"></script>
