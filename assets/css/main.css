@@ -102,90 +102,46 @@ body {
 * { scrollbar-width: none; }
 /* Chrome, Safari, Edge, Opera */
 *::-webkit-scrollbar { display: none; }
-/* ===== Кастомный скроллбар ===== */
 
-/* Firefox */
+/* ===== Кастомный скроллбар ===== */
 html {
   scrollbar-width: thin;
   scrollbar-color: var(--border-quote) var(--bg-base);
 }
-
-/* Chrome / Edge / Safari / Opera — ОБЯЗАТЕЛЬНО display: block, иначе *::-webkit-scrollbar { display:none } победит */
 html::-webkit-scrollbar {
   display: block;
   width: 10px;
   height: 10px;
 }
-
 html::-webkit-scrollbar-track {
   background: var(--bg-base);
 }
-
 html::-webkit-scrollbar-thumb {
   background: var(--border-quote);
   border-radius: var(--rad-inner);
   border: 2px solid var(--bg-base);
 }
-
 html::-webkit-scrollbar-thumb:hover {
   background: var(--bg-ui-element-active);
 }
-
 html::-webkit-scrollbar-corner {
   background: var(--bg-base);
 }
+
 .global {
   display: grid;
   gap: var(--rad-normal);
-  grid-template-columns: 1fr 4fr 0fr;
+  grid-template-columns: 1fr 4fr;
   grid-template-rows: auto 1fr 1fr 1fr auto;
   grid-template-areas:
-    "topmenu topmenu topmenu"
-    "leftmenu main rightmenu"
-    "leftmenu main rightmenu"
-    "leftmenu main rightmenu"
-    "down down down";
-  transition: grid-template-columns 0.3s ease-out;
+    "topmenu topmenu"
+    "leftmenu main"
+    "leftmenu main"
+    "leftmenu main"
+    "down down";
 }
 
-section.main { grid-area: main; transition: margin-right 0.3s ease-out; }
-.global:not(.show-description) section.main { margin-right: calc(-1 * var(--rad-normal)); }
-.global.show-description section.main { margin-right: 0; }
-section.rightmenu {
-  grid-area: rightmenu;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: margin-right 0.3s ease-out, padding 0.3s ease-out, border 0.3s ease-out, opacity 0.3s ease-out;
-}
-
-section.rightmenu h5 {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: clip;
-  margin: 0;
-}
-
-section.rightmenu p {
-  display: none;
-  white-space: normal;
-  overflow-wrap: break-word;
-  margin: 0;
-  cursor: help;
-}
-
-.global.show-description section.rightmenu p { display: block; }
-.global.show-description { grid-template-columns: 1fr 3fr 1fr; }
-.global.show-description section.rightmenu {
-  margin-right: 0;
-  padding: var(--rad-normal);
-  border: 2px solid var(--border-base);
-  opacity: 1;
-  pointer-events: auto;
-}
+section.main { grid-area: main; }
 
 section {
   padding: var(--rad-normal);
@@ -211,7 +167,7 @@ h1, h2, h3, h4, h5, h6, p {
 h2 { border-bottom: 1px solid; }
 h5 { text-transform: uppercase; font-size: 1.1rem; border-bottom: 1px solid; padding-left: var(--rad-inner); margin-bottom: var(--rad-inner); }
 h6 { text-transform: uppercase; text-align: center; font-size: 1rem; padding-top: var(--rad-normal); }
-p { color: var(--text-base); /* font-size: 0.8rem; */ padding: var(--rad-inner) 0; line-height: 1; padding-top: 0.2em; }
+p { color: var(--text-base); padding: var(--rad-inner) 0; line-height: 1; padding-top: 0.2em; }
 .sel { color: var(--text-sel); }
 .undsel { color: var(--text-sel); text-decoration: underline; }
 hr { border: none; border-bottom: 1px solid var(--border-base); }
@@ -277,7 +233,7 @@ hr { border: none; border-bottom: 1px solid var(--border-base); }
 .card { margin: var(--rad-normal) 0 0 0; display: flex; flex-direction: column; }
 a {
   position: relative;
-  /* font-size: 0.8rem; */ padding: var(--rad-inner) 0;
+  padding: var(--rad-inner) 0;
   cursor: pointer;
   display: inline-block;
   line-height: 1;
@@ -540,7 +496,6 @@ blockquote > strong { color: var(--text-sel); }
   overflow: hidden;
   line-height: unset;
   font-family: "nfso", "Anonymous Pro", monospace;
-  /* font-size: 0.8rem; */
 }
 
 .code-header {
@@ -665,16 +620,31 @@ blockquote > strong { color: var(--text-sel); }
 }
 
 .editor .code-header {
-  grid-template-columns: auto auto 1fr auto auto auto auto auto;
+  grid-template-columns: auto auto auto 1fr auto auto auto auto auto;
   grid-template-areas:
-    "co file . run copy rawbtn downbtn clear ."
-    "co lang . run copy rawbtn downbtn clear .";
+    "co file keys . run copy rawbtn downbtn clear ."
+    "co lang keys . run copy rawbtn downbtn clear .";
 }
 
 .editor .code-header .runbtn { grid-area: run; grid-row: 1 / 3; }
 .editor .code-header .copy { grid-area: copy; grid-row: 1 / 3; }
 .editor .code-header .rawbtn { grid-area: rawbtn; grid-row: 1 / 3; }
 .editor .code-header .downbtn { grid-area: downbtn; grid-row: 1 / 3; }
+.editor .code-header .keys { 
+  grid-area: keys; 
+  grid-row: 1 / 3; 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--rad-normal); /* немного отступа */
+  cursor: help;
+  color: var(--text-sel);
+  transition: color 0.2s ease;
+}
+
+.editor .code-header .keys:hover {
+  color: var(--text-light);
+}
 
 /* Блок Clear */
 .clear-group { grid-area: clear; grid-row: 1 / 3; display: flex; position: relative; }
@@ -698,11 +668,10 @@ blockquote > strong { color: var(--text-sel); }
   grid-template-rows: 1fr;
 }
 
-/* Обновляем сетку для 3 элементов: линии, подсветка, ввод */
 .editor-content-inner {
   overflow: hidden;
   display: grid;
-  grid-template-columns: 3em 1fr; /* 3em под цифры, 1fr под текст */
+  grid-template-columns: 3em 1fr;
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -710,10 +679,9 @@ blockquote > strong { color: var(--text-sel); }
   opacity: 1;
 }
 
-/* Слой с номерами строк */
 .editor-lines {
-  grid-area: 1 / 1; /* Первая колонка */
-  padding: var(--rad-normal) 0; /* Сверху/снизу как у текста, по бокам 0 */
+  grid-area: 1 / 1;
+  padding: var(--rad-normal) 0;
   font: inherit;
   line-height: 1.6;
   color: var(--text-mut);
@@ -727,7 +695,6 @@ blockquote > strong { color: var(--text-sel); }
   white-space: pre;
 }
 
-/* Слои: текст и подсветка в одной ячейке */
 .editor-highlight, .editor-input {
   grid-area: 1 / 2;
   padding: var(--rad-normal);
@@ -741,7 +708,7 @@ blockquote > strong { color: var(--text-sel); }
   word-wrap: break-word;
   box-sizing: border-box;
   width: 100%;
-  min-height: calc(5 * 1.6em + 2 * var(--rad-normal)); /* Минимум 10 строк */
+  min-height: calc(5 * 1.6em + 2 * var(--rad-normal));
 }
 
 .editor-highlight {
@@ -766,7 +733,7 @@ blockquote > strong { color: var(--text-sel); }
   -webkit-text-fill-color: transparent;
   cursor: text;
   pointer-events: auto;
-  overflow: hidden; /* Скрываем скролл у самого textarea */
+  overflow: hidden;
 }
 
 .editor-input::selection { background: var(--bg-ui-element-sel); color: transparent; -webkit-text-fill-color: transparent; }
@@ -777,7 +744,6 @@ blockquote > strong { color: var(--text-sel); }
   pointer-events: none;
 }
 
-/* Цвета токенов */
 .editor .code-kw { color: var(--accent-red); }
 .editor .code-type { color: var(--accent-blue); }
 .editor .code-func { color: var(--accent-purple); }
@@ -786,39 +752,36 @@ blockquote > strong { color: var(--text-sel); }
 .editor .code-num { color: var(--accent-green); }
 .editor .code-op { color: var(--accent-light-blue); }
 
-/* Запрещаем открывать description на вкладке playground */
-body:has(#playground[style*="display: block"]) .global.show-description {
-    grid-template-columns: 1fr 4fr 0fr !important; 
+/* Плейсхолдер редактора */
+.editor-placeholder {
+  grid-area: 1 / 2; /* Встает ровно туда же, где textarea */
+  padding: var(--rad-normal);
+  margin: 0;
+  font: inherit;
+  line-height: 1.6;
+  color: var(--text-mut);
+  pointer-events: none; /* Клики проходят сквозь него в textarea */
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  z-index: 0;
+  opacity: 0.6;
+  display: none; /* По умолчанию скрыт */
 }
 
-body:has(#playground[style*="display: block"]) .global.show-description section.main {
-    margin-right: calc(-1 * var(--rad-normal));
-}
-
-body:has(#playground[style*="display: block"]) .global.show-description section.rightmenu {
-    margin-right: 0;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.3s ease-out;
-}
-
-body:has(#playground[style*="display: block"]) .global.show-description section.rightmenu {
-    display: none !important; /* Жестко скрываем на Playground */
+/* Показываем, если у родителя есть класс */
+.show-placeholder .editor-placeholder {
+  display: block;
 }
 
 /* Разрешаем перенос строк в блоке вывода */
 #pg-output {
-    white-space: pre-wrap !important; /* Сохраняем пробелы, но разрешаем перенос */
-    overflow-wrap: anywhere;          /* Ломаем длинные слова (JSON), если они не влезают */
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
     word-break: break-all;
 }
-
 #pg-output .code-content-inner {
     white-space: pre-wrap !important;
 }
-
 #pg-output .code-line {
     white-space: pre-wrap !important;
     overflow-wrap: anywhere;
@@ -826,3 +789,43 @@ body:has(#playground[style*="display: block"]) .global.show-description section.
 }
 
 a { line-height: 1; user-select: all; }
+
+#rm-placeholder {
+  position: fixed;
+  z-index: 1000;
+  max-width: 340px;
+  padding: var(--rad-normal) calc(var(--rad-normal) * 1.5);
+  background: var(--bg-section);
+  color: var(--text-base);
+  border: 1px solid var(--border-quote);
+  border-radius: var(--rad-inner);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: auto;
+  white-space: normal;
+  overflow-wrap: break-word;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  cursor: default;
+}
+
+#rm-placeholder.is-visible {
+  opacity: 1;
+  visibility: visible;
+  animation: fadeUp 0.2s ease-out;
+}
+
+#rm-placeholder h6 {
+ margin: 0;
+ padding: 0;
+}
+
+@keyframes fadeUp {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+:root[data-theme="light"] #rm-placeholder {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}

@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const tokenDescriptions = {
+    /* const tokenDescriptions = {
         kw: {
             'use': 'Imports a module or namespace', 'const': 'Declares an immutable variable', 'if': 'Conditional statement', 'elsif': 'Alternative conditional branch', 'else': 'Fallback conditional branch', 'case': 'Pattern matching statement', 'for': 'Loop statement', 'in': 'Iterator keyword for for-loops', 'break': 'Exits the current loop', 'continue': 'Skips to the next iteration of the loop', 'do': 'Starts a do-while loop block', 'while': 'Loop statement with a condition', 'type': 'Type inspection operator', 'return': 'Completes function execution and returns a value', 'null': 'Null literal', 'void': 'Absence of return value', 'int': 'Integer type keyword', 'char': 'Character type keyword', 'string': 'String type keyword', 'async': 'Declares an asynchronous function', 'await': 'Suspends execution until an async value is ready', 'notready': 'Represents an unresolved async value', 'arr': 'Array type keyword', 'dict': 'Dictionary type keyword', 'float': 'Float type keyword', 'double': 'Double precision type keyword', 'bool': 'Boolean type keyword', 'any': 'Any type keyword', 'true': 'Boolean true literal', 'false': 'Boolean false literal', 'T': 'Generic type parameter', 'new': 'Declares a new error type', 'inherit': 'Specifies parent error type', 'Error': 'Base error type', 'throw': 'Throws an error', 'try': 'Starts a try block', 'catch': 'Catches an error', 'as': 'Binds caught error to a variable', 'includeC': 'Includes raw C code', 'IknowIdo': 'Explicitly allows unsafe code'
         },
@@ -12,7 +12,9 @@ document.addEventListener('DOMContentLoaded', function() {
         str: { '"': 'String literal', '"""': 'Multiline string literal', '~~~': 'Raw code block' },
         comment: { '//': 'Single line comment', '/*': 'Multiline comment' },
         num: {}, func: {}
-    };
+    }; */
+
+    const tokenDescriptions = {};
 
     const rules = {
         sk: {
@@ -418,6 +420,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function createHeader(fileName, lang, isEditor) {
         const header = document.createElement('div');
         header.className = 'code-header';
+        let keyhelp = "";
         
         let buttonsHTML = `
             <button class="copy button" type="button">&#xebcc; Copy</button>
@@ -426,6 +429,15 @@ document.addEventListener('DOMContentLoaded', function() {
         `;
 
         if (isEditor) {
+            keyhelp = `
+            <span class="keys" data-description='<h6>Keyboard shortcuts</h6>
+            <ul>
+            <li><span class="badge"><b>Ctrl + Z</b></span> - Undo</li>
+            <li><span class="badge"><b>Ctrl + Y</b></span> - Redo</li>
+            <li><span class="badge"><b>Ctrl + C</b></span> - Copy</li>
+            <li><span class="badge"><b>Ctrl + V</b></span> - Paste</li>
+            <li><span class="badge"><b>Ctrl + Shift + D</b></span> - Duplicate</li>
+            </ul>'>&#xea65;</span>`;
             buttonsHTML = `
                 <button class="runbtn button" type="button">&#xeb2c; Run</button>
                 <button class="copy button" type="button">&#xebcc; Copy</button>
@@ -444,7 +456,7 @@ document.addEventListener('DOMContentLoaded', function() {
         header.innerHTML = `
             <button class="co is-open" type="button" aria-expanded="true"></button>
             <span class="file badge">${escapeAttr(fileName)}</span>
-            <span class="lang">${escapeAttr(languageName(lang))}</span>
+            <span class="lang">${escapeAttr(languageName(lang))}</span>${keyhelp}
             ${buttonsHTML}
         `;
         return header;
@@ -455,6 +467,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const wrapper = textarea.closest('.editor');
         const content = wrapper.querySelector('.editor-content');
         const inner = wrapper.querySelector('.editor-content-inner');
+        const placeholderEl = document.createElement('div');
+        placeholderEl.className = 'editor-placeholder';
+        placeholderEl.textContent = wrapper.dataset.placeholder || '';
+        inner.appendChild(placeholderEl);
         const codeEl = wrapper.querySelector('.editor-highlight code');
         const preEl = wrapper.querySelector('.editor-highlight');
         const linesEl = wrapper.querySelector('.editor-lines');
@@ -488,12 +504,17 @@ document.addEventListener('DOMContentLoaded', function() {
         function update() {
             // 1. Вычисляем подсказку
             calculateGhost();
-        
-            // 2. Передаем подсказку в генератор (передаем текст БЕЗ лишнего \n, чтобы курсор не улетал)
-            let val = textarea.value;
-            // Если в конце нет \n, добавим его для красивого рендера последней строки
-            if (!val.endsWith('\n')) val += '\n'; 
+
+            const hasText = textarea.value.trim().length > 0;
+            if (hasText) {
+                inner.classList.remove('show-placeholder');
+            } else {
+                inner.classList.add('show-placeholder');
+            }
             
+            // 2. Передаем подсказку в генератор...
+            let val = textarea.value;
+            if (!val.endsWith('\n')) val += '\n'; 
             codeEl.innerHTML = highlightNoTooltips(val, lang, ghostSuggestion);
                     
             // 3. Номера строк
@@ -558,6 +579,91 @@ document.addEventListener('DOMContentLoaded', function() {
             const start = textarea.selectionStart;
             const end = textarea.selectionEnd;
             const val = textarea.value;
+
+            if ((e.ctrlKey || e.metaKey) && (e.key === '/' || e.key === '|' || e.key === '\\' || e.code === 'Slash')) {
+                e.preventDefault();
+
+                const start = textarea.selectionStart;
+                const end = textarea.selectionEnd;
+                const val = textarea.value;
+
+                // 1. Находим границы строк
+                let lineStart = val.lastIndexOf('\n', start - 1) + 1;
+                let lineEnd = val.indexOf('\n', end);
+                if (lineEnd === -1) lineEnd = val.length;
+
+                const textBlock = val.substring(lineStart, lineEnd);
+                const lines = textBlock.split('\n');
+
+                // 2. Проверяем, все ли строки закомментированы
+                const allCommented = lines.every(line => /^\s*\/\//.test(line) || line.trim() === '');
+
+                let newTextBlock;
+
+                // Индекс строки, на которой стоит курсор (или начало выделения)
+                const textBeforeCursor = val.substring(lineStart, start);
+                const currentLineIndex = textBeforeCursor.split('\n').length - 1;
+                
+                // Индекс строки, на которой заканчивается выделение
+                const textBeforeEnd = val.substring(lineStart, end);
+                const endLineIndex = textBeforeEnd.split('\n').length - 1;
+
+                let deltaStart = 0;
+                let deltaEnd = 0;
+
+                if (allCommented) {
+                    // РАСКОММЕНТИРУЕМ
+                    newTextBlock = lines.map((line, i) => {
+                        const match = line.match(/^(\s*)\/\/\s?/);
+                        if (match) {
+                            const removed = match[0].length - match[1].length;
+                            
+                            // Считаем сдвиг для начала
+                            if (i === currentLineIndex) {
+                                const cursorInLine = start - lineStart - lines.slice(0, i).reduce((acc, l) => acc + l.length + 1, 0);
+                                const removedBeforeCursor = Math.min(removed, Math.max(0, cursorInLine - match[1].length));
+                                deltaStart = -removedBeforeCursor;
+                            }
+                            // Считаем сдвиг для конца (если выделение в одну строку или на разных строках)
+                            if (i === endLineIndex) {
+                                const endInLine = end - lineStart - lines.slice(0, i).reduce((acc, l) => acc + l.length + 1, 0);
+                                const removedBeforeEnd = Math.min(removed, Math.max(0, endInLine - match[1].length));
+                                deltaEnd = -removedBeforeEnd;
+                            }
+                            
+                            return line.replace(/^(\s*)\/\/\s?/, '$1');
+                        }
+                        return line;
+                    }).join('\n');
+                } else {
+                    // КОММЕНТИРУЕМ
+                    newTextBlock = lines.map((line, i) => {
+                        if (line.trim() === '') return line;
+                        const match = line.match(/^(\s*)/);
+                        const indent = match[1];
+
+                        if (i === currentLineIndex) deltaStart = 3; // добавили "// "
+                        if (i === endLineIndex) deltaEnd = 3;       // добавили "// "
+
+                        return indent + '// ' + line.substring(indent.length);
+                    }).join('\n');
+                }
+
+                // Применяем изменения
+                textarea.value = val.substring(0, lineStart) + newTextBlock + val.substring(lineEnd);
+
+                // Применяем сдвиги к выделению или курсору
+                if (start !== end) {
+                    textarea.selectionStart = start + deltaStart;
+                    textarea.selectionEnd = end + deltaEnd;
+                } else {
+                    textarea.selectionStart = textarea.selectionEnd = start + deltaStart;
+                }
+
+                update();
+                sessionStorage.setItem(storageKey, textarea.value);
+                return;
+            }
         
             // === 1. УМНЫЙ TAB ===
             if (e.key === 'Tab') {

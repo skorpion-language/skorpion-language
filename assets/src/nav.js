@@ -63,9 +63,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 }, { once: true });
             }
 
-            if (globalEl && targetId === 'playground') {
-                globalEl.classList.remove('show-description');
-            }
+            // if (globalEl && targetId === 'playground') {
+            //     globalEl.classList.remove('show-description');
+            // }
 
             // >>> Скролл к uuid после показа блока
             scrollToUuid(uuid);
