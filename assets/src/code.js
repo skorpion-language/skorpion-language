@@ -18,9 +18,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const rules = {
         sk: {
-            keywords: "use const if elsif else case for in break continue do while type return null void int char string async await notready arr dict float double bool any true false T new inherit Error throw try catch as includeC IknowIdo",
+            keywords: "use const if elsif else case for in break continue do while type return null void int char string async await notready arr dict float double bool any true false T new inherit Error throw try catch as includeC IknowIdo defer AND OR XOR NOT NAND",
             types: "int float double bool string char void arr dict any T Error",
-            operators: "... .. == != <= >= < > + - * / % ** = += -= *= /= %= **= ++ -- && || ! & ^ ~ ? : @ # $",
+            operators: "... .. == != <= >= < > + - * / % ** = += -= *= /= %= **= ++ -- && || ! & | ^ ~ ? : @ # $ <>",
             singleLineComment: "//",
             multilineComments: [["/*", "*/"]],
             strings: ["'", '"'],
@@ -221,7 +221,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Ввод команды
             if (trimmed.startsWith('>')) {
                 let rest = trimmed.substring(1).trimStart();
-                result += `<span class="code-comment">&gt;</span> `;
+                result += `<span class="code-comment">&gt;&gt;&gt;</span> `;
                 
                 // Ищем первое слово (команду)
                 let match = rest.match(/^([^\s]+)(.*)$/);
@@ -436,6 +436,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <li><span class="badge"><b>Ctrl + Y</b></span> - Redo</li>
             <li><span class="badge"><b>Ctrl + C</b></span> - Copy</li>
             <li><span class="badge"><b>Ctrl + V</b></span> - Paste</li>
+            <li><span class="badge"><b>Ctrl + /</b></span> - Comment/Uncomment</li>
             <li><span class="badge"><b>Ctrl + Shift + D</b></span> - Duplicate</li>
             </ul>'>&#xea65;</span>`;
             buttonsHTML = `

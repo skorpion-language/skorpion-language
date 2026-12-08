@@ -9,7 +9,7 @@
 // ============================================================================
 
 const ERROR_CODES = {
-    "0000": { Message: "Unknown error", Description: "An unknown error occurred.", Tip: "Please report this bug with the full output." },
+    "0000": { Message: "Unknown error", Description: "An unknown error occurred." },
 
     // Lexer
     "0100": { Message: "Unknown character", Description: "The lexer encountered a character it doesn't recognize.", Tip: "Check for typos or invalid symbols in your code." },
@@ -219,6 +219,10 @@ const ERROR_CODES = {
 
     "2500": { Message: "Internal: cannot determine expression type", Description: "Compiler bug.", Tip: "Report with output." },
     "3000": { Message: "Compilation failed", Description: "The C compiler returned an error.", Tip: "Check the C compiler output." },
+
+    // Sandbox warnings
+    "9000": { Message: "includeC is forbidden", Description: "An 'includeC' is considered an inaccessible construct within a sandbox.", Tip: "Download full version." },
+    "9001": { Message: "library imports are forbidden", Description: "Importing is available only for a limited set of standard libraries within the sandbox.", Tip: "Download full version." },
 };
 
 // ============================================================================
@@ -259,26 +263,26 @@ class ErrorReporter {
     hasErrors() { return this.errors.length > 0; }
 
     _printDiag(diag, isWarn) {
-        const label = isWarn ? `Warn+${diag.code}` : `Err+${diag.code}`;
+        let label = isWarn ? `Warn+${diag.code}` : `Err+${diag.code}`;
+        if (diag.code.startsWith('9')) {
+            label = `SandboxError`;
+        }
         const color = isWarn ? '\x1b[33m' : '\x1b[31m';
         const reset = '\x1b[0m', dim = '\x1b[2m', bold = '\x1b[1m', cyan = '\x1b[36m';
 
-        // 1. Заголовок
         let out = `${dim}[${new Date().toISOString().replace('T', ' > ').substring(0, 21)}]${reset} `;
         out += `${color}${label}${reset}:${color} ${bold}${diag.message}${reset}\n`;
 
-        // 2. Строка с файлом и позицией
-        out += `${dim}   >>> ${cyan}${this.fileName}${reset} ${dim}| L:${diag.line}, C:${diag.col}${reset}\n`;
-
-        // 3. Контекст
         const ctxStart = Math.max(0, diag.line - 3);
         const ctxEnd = Math.min(this.sourceLines.length, diag.line + 2);
-        
-        // Ширина левой колонки: по максимальному номеру строки в контексте
         const width = String(ctxEnd).length;
 
-        // Верхняя пустая строка
-        out += `${' '.repeat(width + 2)}${dim}|${reset}\n`;
+        // ВЫРАВНИВАНИЕ ПО ШИРИНЕ (width)
+        const indent = ' '.repeat(width + 2);
+        const tab = ' '.repeat(width + 1);
+
+        out += `${dim}${tab}>>> ${cyan}${this.fileName}${reset} ${dim}| L: ${diag.line}, C: ${diag.col}${reset}\n`;
+        out += `${indent}${dim}|${reset}\n`;
 
         for (let i = ctxStart; i < ctxEnd; i++) {
             const lineNum = i + 1;
@@ -287,22 +291,19 @@ class ErrorReporter {
 
             if (lineNum === diag.line) {
                 out += ` ${bold}${numStr}${reset} ${dim}|${reset} ${line}\n`;
-                // Указатель
                 const pointerIndent = width + 4 + Math.max(0, diag.col - 1);
                 out += `${' '.repeat(pointerIndent)}${color}~~~${reset}\n`;
             } else {
                 out += ` ${dim}${numStr}${reset} ${dim}|${reset} ${dim}${line}${reset}\n`;
             }
         }
-        out += `${' '.repeat(width + 2)}${dim}|${reset}\n`;
+        out += `${indent}${dim}|${reset}\n`;
 
-        // 4. Блок TIP (если есть)
         if (diag.tip) {
-            out += `${dim}   >>> TIP${reset}\n`;
-            // Выравниваем многострочный tip
-            const tipLines = String(diag.tip).split('\n');
-            for (let tl of tipLines) {
-                out += `${dim}    |${reset} ${tl}\n`;
+            // ТУТ ТОЖЕ ДИНАМИЧЕСКИЙ ОТСТУП
+            out += `${dim}${tab}>>> TIP${reset}\n`;
+            for (let tl of String(diag.tip).split('\n')) {
+                out += `${dim}${indent}|${reset} ${tl}\n`;
             }
         }
 
@@ -895,15 +896,25 @@ class Parser {
     parseFunction() {
         let pos = { line: this.peekToken.line, col: this.peekToken.col };
 
-        // Забираем возможный //Deprecated tip:"..." из lastComment
+        // Читаем комментарий
         let deprecated = false, deprecatedTip = "";
         let lc = (this.lexer.lastComment || "").trim();
-        if (/^Deprecated\b/i.test(lc)) {
+        
+        // Убираем '//' в начале, если есть
+        if (lc.startsWith("//")) lc = lc.substring(2).trim();
+
+        if (lc.startsWith("Deprecated")) {
             deprecated = true;
-            let m = lc.match(/tip\s*:\s*"([^"]*)"/i);
-            if (m) deprecatedTip = m[1];
-            this.lexer.lastComment = "";
+            let i = lc.indexOf("tip:");
+            if (i !== -1) {
+                let rest = lc.substring(i + 4).trim();
+                if (rest.startsWith("\"")) {
+                    let end = rest.indexOf('"', 1);
+                    if (end !== -1) deprecatedTip = rest.substring(1, end);
+                }
+            }
         }
+        this.lexer.lastComment = "";
 
         let isAsync = false;
         if (this.peekToken.literal === 'async') { isAsync = true; this.advance(); }
@@ -998,6 +1009,18 @@ class Parser {
 
     parseStatement() {
         let token = this.peekToken;
+        // Обработка includeC
+        if (token.type === TT.INCLUDE_C) {
+            this.advance(); // съедаем 'includeC'
+            let code = "";
+            if (this.peekToken.type === TT.TILDE) {
+                code = this.peekToken.literal;
+                this.advance(); // съедаем блок ~~~
+            } else {
+                this.reporter.addError("0510", null, this.peekToken.line, this.peekToken.col);
+            }
+            return { type: 'IncludeC', code, pos: { line: token.line, col: token.col } };
+        }
         if (token.type === TT.KEYWORD) {
             switch (token.literal) {
                 case 'if': return this.parseIf();
@@ -1015,12 +1038,26 @@ class Parser {
             }
             if (this.isType(token)) return this.parseVarDecl();
         }
-        if (token.type === TT.IDENT) {
+        if (token.type === TT.IDENT || token.type === TT.LBRACE) {
+            // Парсим выражение
             let expr = this.parseExpression();
-            return { type: 'ExpressionStatement', expression: expr };
-        }
-        if (token.type === TT.LBRACE) {
-            let expr = this.parseExpression();
+            
+            // Если после выражения остался лишний токен (не ; и не }), это ошибка
+            if (this.peekToken.type !== TT.SEMICOLON && 
+                this.peekToken.type !== TT.RBRACE && 
+                this.peekToken.type !== TT.EOF &&
+                this.peekToken.type !== TT.INCLUDE_C) {
+                
+                // Если это не конец выражения/блока — ругаемся
+                this.reporter.addError("0597", 
+                    `Unexpected token after identifier '${expr.name || expr.type}': '${this.peekToken.literal}'`,
+                    this.peekToken.line, 
+                    this.peekToken.col);
+                
+                // Пропускаем токен, чтобы не зациклиться
+                this.advance();
+            }
+            
             return { type: 'ExpressionStatement', expression: expr };
         }
         return this.parseExpression();
@@ -1521,10 +1558,16 @@ class SemanticAnalyzer {
     }
 
     analyze() {
+        for (let inc of this.prog.includesC) {
+            this.reporter.addError("9000", null, inc.pos.line, inc.pos.col);
+        }
         for (let imp of this.prog.imports) {
             if (imp.path === 'std/io') {
                 if (imp.isHash) this.imports['global_io'] = true;
                 else { this.imports['io'] = true; if (imp.alias) this.imports[imp.alias] = true; }
+            } else if (imp.path.startsWith('lib:') || imp.path.includes('/') && !imp.path.startsWith('std/')) {
+                // В песочнице запрещены сторонние библиотеки и пути, кроме std/*
+                this.reporter.addError("9001", null, imp.pos.line, imp.pos.col);
             }
         }
         for (let ed of this.prog.errorDecls || []) {
@@ -1722,7 +1765,9 @@ class SemanticAnalyzer {
                 }
                 break;
             case 'Throw': this.analyzeNode(node.expr); break;
-            case 'Defer': this.analyzeNode(node.callExpr); break;
+            case 'Defer':
+                this.analyzeNode(node.callExpr);
+                break;
             case 'Return':
                 if (node.expr) this.analyzeNode(node.expr);
                 if (node.expr && node.expr.type === 'NotReady')
@@ -1787,6 +1832,9 @@ class SemanticAnalyzer {
             case 'FormatExpr': this.analyzeNode(node.expr); break;
             case 'Postfix': this.analyzeNode(node.target); break;
             case 'TypeOf': this.analyzeNode(node.expr); break;
+            case 'IncludeC':
+                this.reporter.addError("9000", null, node.pos.line, node.pos.col);
+                break;
             case 'NotReady':
                 if (this.currentFunction && this.currentFunction.isAsync) return;
                 break;
@@ -1831,7 +1879,7 @@ class Interpreter {
         }
         for (let ed of prog.errorDecls || []) this.errorTypes[ed.name] = ed;
 
-        this.output = `\x1b[90mMiceShell v1.0.0 (Skorpion Edition)\x1b[0m\n> skorpion build\n< Building...\n< Done!\n> run "./bin/playground"\n`;
+        this.output = ``;
         try {
             for (let v of prog.globalVars) {
                 let raw = v.expr ? this.evaluate(v.expr) : null;
@@ -1857,7 +1905,9 @@ class Interpreter {
                 let code = e.code || "0000";
                 let meta = ERROR_CODES[code] || ERROR_CODES["0000"];
                 this.output += `\x1b[31mRuntime Error ${code}: ${e.message || meta.Message}\x1b[0m\n`;
-                if (meta.Tip) this.output += `\x1b[2m  tip: ${meta.Tip}\x1b[0m\n`;
+                if (e.code !== "0000") {
+                    if (meta.Tip) this.output += `\x1b[2m  tip: ${meta.Tip}\x1b[0m\n`;
+                }
             }
         }
         return this.output;
@@ -2536,17 +2586,45 @@ class Interpreter {
 
 window.runSkorpion = function (sourceCode) {
     const reporter = new ErrorReporter(sourceCode, "playground.sk");
+    
+    // 1. Базовый заголовок
+    let result = `\x1b[90mMiceShell v1.0.0 (Skorpion Edition)\x1b[0m\n> skorpion build\n< Building...\n`;
+
     try {
         const lexer = new Lexer(sourceCode, reporter);
         const parser = new Parser(lexer, reporter);
         const ast = parser.parse();
-        if (reporter.hasErrors()) return reporter.getReport();
+
         const sema = new SemanticAnalyzer(ast, reporter);
-        sema.analyze();
-        if (reporter.hasErrors()) return reporter.getReport();
+        if (!reporter.hasErrors()) {
+            sema.analyze();
+        }
+
+        // 2. Вывод всех диагностик (варнингов и ошибок), если они есть
+        if (reporter.warnings.length > 0 || reporter.hasErrors()) {
+            let rep = reporter.getReport().trimEnd();
+            // Префикс "< " для каждой строки
+            result += "< " + rep.replace(/\n/g, '\n< ') + "\n";
+        }
+
+        // 3. Если есть ошибки — стоп, интерпретатор не запускаем
+        if (reporter.hasErrors()) {
+            return result;
+        }
+
+        // 4. Ошибок нет — запускаем
+        result += `< Done!\n> run "./bin/playground"\n`;
+        
         const interpreter = new Interpreter(reporter);
-        return interpreter.run(ast);
+        let runOutput = interpreter.run(ast);
+        result += runOutput;
+
+        return result;
+
     } catch (e) {
-        return `\x1b[31mInternal Compiler Error: ${e.message}\n${e.stack}\x1b[0m\n`;
+        // На случай если упало что-то в самом раннере
+        let rep = `\x1b[31mInternal Compiler Error: ${e.message}\n${e.stack}\x1b[0m`;
+        result += "< " + rep.replace(/\n/g, '\n< ') + "\n";
+        return result;
     }
 };
