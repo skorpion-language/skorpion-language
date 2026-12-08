@@ -6,8 +6,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(tooltip);
     }
 
-    const SHOW_DELAY = 500; 
+    const SHOW_DELAY = 500;
+    const HIDE_DELAY = 150; // 0.3с задержка перед скрытием
     let showTimer = null;
+    let hideTimer = null;   // <--- Новый таймер для скрытия
     let currentTarget = null;
     let mouseX = 0, mouseY = 0;
 
@@ -25,13 +27,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function hide() {
         clearTimeout(showTimer);
+        clearTimeout(hideTimer);
         currentTarget = null;
         tooltip.classList.remove('is-visible');
         tooltip.setAttribute('aria-hidden', 'true');
     }
 
+    // <--- Вынесли логику скрытия с задержкой в отдельную функцию
+    function scheduleHide() {
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+            hide();
+        }, HIDE_DELAY);
+    }
+
     function positionNearMouse() {
-        // Сбрасываем позицию для замера размеров
         tooltip.style.left = '0px';
         tooltip.style.top = '0px';
 
@@ -44,15 +54,12 @@ document.addEventListener('DOMContentLoaded', () => {
         let left = mouseX + OFFSET;
         let top  = mouseY + OFFSET;
 
-        // Если не влезает справа — кидаем влево от курсора
         if (left + rect.width + EDGE > vw) {
             left = mouseX - rect.width - OFFSET;
         }
-        // Если не влезает снизу — кидаем вверх от курсора
         if (top + rect.height + EDGE > vh) {
             top = mouseY - rect.height - OFFSET;
         }
-        // Защита от вылезания за левый/верхний край
         if (left < EDGE) left = EDGE;
         if (top  < EDGE) top  = EDGE;
 
@@ -60,16 +67,14 @@ document.addEventListener('DOMContentLoaded', () => {
         tooltip.style.top  = top  + 'px';
     }
 
-    // Делегирование на весь документ
     document.addEventListener('mousemove', (e) => {
         mouseX = e.clientX;
         mouseY = e.clientY;
         
-        // Если тултип открыт, но курсор ушел с элемента и не на тултипе — прячем
         if (tooltip.classList.contains('is-visible')) {
             const el = e.target.closest('[data-description]');
             if (!el && !tooltip.contains(e.target)) {
-                hide();
+                scheduleHide(); // <--- Теперь скрываем с задержкой
             }
         }
     });
@@ -79,9 +84,9 @@ document.addEventListener('DOMContentLoaded', () => {
         
         if (el && el !== currentTarget) {
             clearTimeout(showTimer);
+            clearTimeout(hideTimer); // <--- Отменяем скрытие, если вернулись на цель
             currentTarget = el;
             
-            // Запоминаем координаты мыши в момент наведения
             mouseX = e.clientX;
             mouseY = e.clientY;
 
@@ -94,20 +99,25 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('mouseout', (e) => {
         const el = e.target.closest('[data-description]');
         if (el && el === currentTarget) {
-            // Не прячем, если перешли на сам тултип
             if (e.relatedTarget === tooltip || (e.relatedTarget && tooltip.contains(e.relatedTarget))) {
                 return;
             }
-            hide();
+            scheduleHide(); // <--- Вместо hide() используем таймер
         }
     });
 
-    // Мышь на тултипе — держим открытым
     tooltip.addEventListener('mouseenter', () => {
         clearTimeout(showTimer);
+        clearTimeout(hideTimer); // <--- Если навели на тултип, отменяем скрытие
     });
 
-    // Скролл — прячем
+    // Если ушли с тултипа — планируем скрытие (если ушли не на таргет)
+    tooltip.addEventListener('mouseleave', (e) => {
+        if (!e.relatedTarget || !e.relatedTarget.closest('[data-description]')) {
+            scheduleHide();
+        }
+    });
+
     window.addEventListener('scroll', () => {
         if (tooltip.classList.contains('is-visible')) hide();
     }, { passive: true });

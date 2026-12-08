@@ -281,7 +281,7 @@ class ErrorReporter {
         const indent = ' '.repeat(width + 2);
         const tab = ' '.repeat(width + 1);
 
-        out += `${dim}${tab}>>> ${cyan}${this.fileName}${reset} ${dim}| L: ${diag.line}, C: ${diag.col}${reset}\n`;
+        out += `${dim}${tab}>>> ${reset}${cyan}${this.fileName}${reset} ${dim}| L: ${diag.line}, C: ${diag.col}${reset}\n`;
         out += `${indent}${dim}|${reset}\n`;
 
         for (let i = ctxStart; i < ctxEnd; i++) {
@@ -310,13 +310,14 @@ class ErrorReporter {
         return out;
     }
     getReport() {
+        const reset = '\x1b[0m', cyan = '\x1b[36m';
         let out = "";
         for (let w of this.warnings) out += this._printDiag(w, true) + "\n";
         if (this.errors.length > 0) {
             for (let e of this.errors) out += this._printDiag(e, false) + "\n";
-            out += `\x1b[31mFailed\x1b[0m in ${this.fileName} with \x1b[31merrors\x1b[0m (count ${this.errors.length}).\n`;
+            out += `\x1b[31mFailed\x1b[0m in ${cyan}${this.fileName}${reset} with \x1b[31merrors\x1b[0m (count ${this.errors.length}).\n`;
         } else if (this.warnings.length > 0) {
-            out += `\x1b[33mSucceeded\x1b[0m in ${this.fileName} with \x1b[33mwarnings\x1b[0m (count ${this.warnings.length}).\n`;
+            out += `\x1b[33mSucceeded\x1b[0m in ${cyan}${this.fileName}${reset} with \x1b[33mwarnings\x1b[0m (count ${this.warnings.length}).\n`;
         }
         return out;
     }

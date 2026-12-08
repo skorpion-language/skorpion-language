@@ -788,7 +788,7 @@ blockquote > strong { color: var(--text-sel); }
     word-break: break-all;
 }
 
-a { line-height: 1; user-select: all; }
+a { line-height: 1; user-select: none; }
 
 #rm-placeholder {
   position: fixed;

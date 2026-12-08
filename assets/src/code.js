@@ -430,7 +430,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (isEditor) {
             keyhelp = `
-            <span class="keys" data-description='<h6>Keyboard shortcuts</h6>
+            <span class="keys" style="font-weight: 400; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;" data-description='<h6>Keyboard shortcuts</h6>
             <ul>
             <li><span class="badge"><b>Ctrl + Z</b></span> - Undo</li>
             <li><span class="badge"><b>Ctrl + Y</b></span> - Redo</li>
