@@ -98,7 +98,42 @@ body {
   color: var(--text-base);
   line-height: 1.2;
 }
+/* Firefox */
+* { scrollbar-width: none; }
+/* Chrome, Safari, Edge, Opera */
+*::-webkit-scrollbar { display: none; }
+/* ===== Кастомный скроллбар ===== */
 
+/* Firefox */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-quote) var(--bg-base);
+}
+
+/* Chrome / Edge / Safari / Opera — ОБЯЗАТЕЛЬНО display: block, иначе *::-webkit-scrollbar { display:none } победит */
+html::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+html::-webkit-scrollbar-track {
+  background: var(--bg-base);
+}
+
+html::-webkit-scrollbar-thumb {
+  background: var(--border-quote);
+  border-radius: var(--rad-inner);
+  border: 2px solid var(--bg-base);
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: var(--bg-ui-element-active);
+}
+
+html::-webkit-scrollbar-corner {
+  background: var(--bg-base);
+}
 .global {
   display: grid;
   gap: var(--rad-normal);
@@ -246,6 +281,7 @@ a {
   cursor: pointer;
   display: inline-block;
   line-height: 1;
+  user-select: all;
   text-decoration: none;
   color: var(--accent-blue);
   transition: color 0.25s ease;
@@ -254,7 +290,7 @@ a {
 a::after {
   content: '';
   position: absolute;
-  bottom: 0px;
+  bottom: 2px;
   left: 0px;
   width: 0;
   height: 1px;
@@ -788,3 +824,5 @@ body:has(#playground[style*="display: block"]) .global.show-description section.
     overflow-wrap: anywhere;
     word-break: break-all;
 }
+
+a { line-height: 1; user-select: all; }

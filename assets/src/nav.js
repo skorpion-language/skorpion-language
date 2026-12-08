@@ -24,6 +24,20 @@ document.addEventListener('DOMContentLoaded', function() {
         const navLinks = document.querySelectorAll('[data-link]');
         const globalEl = document.querySelector('.global');
 
+        // >>> Скролл к элементу по id внутри страницы
+        function scrollToUuid(uuid) {
+            if (!uuid) return;
+            // Ищем внутри #main, чтобы не зацепить элемент из другой (скрытой) страницы
+            const el = main.querySelector('#' + CSS.escape(uuid));
+            if (!el) return;
+
+            // Ждём кадр, чтобы браузер успел применить display: block и пересчитать layout
+            requestAnimationFrame(() => {
+                el.scrollIntoView({ behavior: 'auto', block: 'start' });
+                // Если хочешь плавно — behavior: 'smooth'
+            });
+        }
+
         function updateActiveLink(activeId) {
             navLinks.forEach(link => {
                 link.classList.toggle('is-active', link.dataset.link === activeId);
@@ -31,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function() {
             refreshTabindex();
         }
 
-        function showBlock(targetId, updateUrl = true) {
+        function showBlock(targetId, updateUrl = true, uuid = null) { // >>> добавили uuid
             blocks.forEach(child => {
                 child.style.display = 'none';
                 child.classList.remove('fadeDown');
@@ -49,23 +63,29 @@ document.addEventListener('DOMContentLoaded', function() {
                 }, { once: true });
             }
 
-            // === Скрываем Description на Playground ===
-            if (globalEl) {
-                if (targetId === 'playground') {
-                    globalEl.classList.remove('show-description');
-                }
+            if (globalEl && targetId === 'playground') {
+                globalEl.classList.remove('show-description');
             }
+
+            // >>> Скролл к uuid после показа блока
+            scrollToUuid(uuid);
 
             if (updateUrl) {
                 const url = new URL(window.location);
                 url.searchParams.set('path', targetId);
-                history.pushState({ path: targetId }, '', url);
+                if (uuid) {
+                    url.searchParams.set('uuid', uuid);   // >>> пишем uuid
+                } else {
+                    url.searchParams.delete('uuid');      // >>> чистим, если нет
+                }
+                history.pushState({ path: targetId, uuid }, '', url);
                 localStorage.setItem(STORAGE_KEY, targetId);
             }
         }
 
         const urlParams = new URLSearchParams(window.location.search);
         const pathParam = urlParams.get('path');
+        const uuidParam = urlParams.get('uuid'); // >>> читаем uuid
         const storedPage = localStorage.getItem(STORAGE_KEY);
 
         const urlTarget = pathParam ? document.getElementById(pathParam) : null;
@@ -77,18 +97,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 ? storedPage
                 : 'home.main';
 
-        showBlock(initialId, false);
+        showBlock(initialId, false, uuidParam); // >>> передаём uuid
 
         navLinks.forEach(el => {
             el.addEventListener('click', function(e) {
                 e.preventDefault();
-                showBlock(this.dataset.link);
+                // >>> при клике по навигации uuid сбрасываем — переходим на страницу целиком
+                showBlock(this.dataset.link, true, null);
             });
 
             el.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter') {
                     e.preventDefault();
-                    showBlock(this.dataset.link);
+                    showBlock(this.dataset.link, true, null);
                 }
             });
         });
@@ -96,9 +117,10 @@ document.addEventListener('DOMContentLoaded', function() {
         window.addEventListener('popstate', function() {
             const urlParams = new URLSearchParams(window.location.search);
             const pathParam = urlParams.get('path');
+            const uuidParam = urlParams.get('uuid'); // >>>
             const targetElement = pathParam ? document.getElementById(pathParam) : null;
             const id = (targetElement && targetElement.parentElement === main) ? pathParam : 'home.main';
-            showBlock(id, false);
+            showBlock(id, false, uuidParam); // >>> скроллим при назад/вперёд
         });
     }
 
