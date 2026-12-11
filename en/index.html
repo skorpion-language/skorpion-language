@@ -247,7 +247,7 @@ void main(arr args) {
                                 </div>
                             </div>
                             <div class="row">
-                                <div class="cell"><b><a data-link="docs.skorpion.snar">Skorpion Specification</a></b></div>
+                                <div class="cell"><b><a data-link="docs.skorpion.spec">Skorpion Specification</a></b></div>
                                 <div class="cell">
                                     <div class="content">
                                         <p><u>The Skorpion compiler specification</u> describes the behavior of the compiler. <u>Unlike standards, a specification defines the behavior of a specific compiler.</u> Every Skorpion compiler must have its own specification (or reference the specification of another Skorpion compiler, subject to the licensing terms of that compiler's documentation).</p>
@@ -255,7 +255,7 @@ void main(arr args) {
                                 </div>
                             </div>
                             <div class="row">
-                                <div class="cell"><b><a data-link="docs.skorpion.snar">Skorpion Documentation</a></b></div>
+                                <div class="cell"><b><a data-link="docs.skorpion.doc">Skorpion Documentation</a></b></div>
                                 <div class="cell">
                                     <div class="content">
                                         <p><u>Documentation for the Skorpion compiler</u> describes its behavior—not only through rules, but potentially also through code examples. Not every Skorpion compiler is required to have documentation; however, providing such documentation helps users understand the language by offering simpler, more accessible examples or employing other explanatory methods.</p>
@@ -282,7 +282,7 @@ void main(arr args) {
                     <h2>Settings</h2>
                     <h6>Theme</h6>
                     <div class="control">
-                        <p class="param">Current Theme</p>
+                        <p class="param">Current Theme <span data-description='The theme determines the colors of the website interface.' class="mut">&#xeb32;</span></p>
                         <div class="list" id="themeList">
                             <span class="option">System</span>
                             <span class="option">Dark</span>
@@ -291,9 +291,36 @@ void main(arr args) {
                     </div>
                     <h6>Accessibility</h6>
                     <div class="control">
-                        <p class="param">Focus Indicators</p>
-                        <div class="list" id="accessibilityList">
-                            <div class="toggle" id="accessibilityToggle"></div>
+                        <p class="param">Enable accessibility <span data-description='If <span class="badge">Enabled</span> is selected, the buttons will have a high-contrast outline when highlighted.' class="mut">&#xeb32;</span></p>
+                        <div class="list" id="accessibility">
+                            <span class="option">Enabled</span>
+                            <span class="option">Disabled</span>
+                        </div>
+                    </div>
+                    <h6>Effects</h6>
+                    <div class="control">
+                        <p class="param">Reduce motion <span data-description='Disables animations and transitions across the interface. Useful for motion sensitivity or performance.' class="mut">&#xeb32;</span></p>
+                        <div class="list" id="motionList">
+                            <span class="option">Enabled</span>
+                            <span class="option">Disabled</span>
+                        </div>
+                    </div>
+
+                    <h6>Content</h6>
+                    <div class="control">
+                        <p class="param">Font size <span data-description='Adjusts the base font size of the interface.' class="mut">&#xeb32;</span></p>
+                        <div class="list" id="fontSizeList">
+                            <span class="option">Small</span>
+                            <span class="option">Normal</span>
+                            <span class="option">Large</span>
+                        </div>
+                    </div>
+                    <div class="control">
+                        <p class="param">Line height <span data-description='Adjusts the spacing between lines of text.' class="mut">&#xeb32;</span></p>
+                        <div class="list" id="lineHeightList">
+                            <span class="option">Compact</span>
+                            <span class="option">Normal</span>
+                            <span class="option">Relaxed</span>
                         </div>
                     </div>
                 </div>
