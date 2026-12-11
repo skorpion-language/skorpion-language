@@ -367,6 +367,10 @@ blockquote > strong { color: var(--text-sel); }
 /* ============================================================
    Tables
    ============================================================ */
+div.danger { padding: var(--pad-xl); border: 1px solid var(--accent-red); border-radius: var(--rad-inner); }
+div.danger > h6 { color: var(--accent-red); }
+div.danger button { color: var(--accent-red); }
+
 .card { margin: var(--rad-normal) 0 0 0; display: flex; flex-direction: column; }
 .card:has(.table) { margin-bottom: 0; }
 
@@ -834,6 +838,8 @@ blockquote > strong { color: var(--text-sel); }
   overflow-wrap: anywhere;
   word-break: break-all;
 }
+
+hr.long { margin: calc(var(--pad-2xl) * 1.5) 0;}
 
 /* ============================================================
    Tooltip / placeholder

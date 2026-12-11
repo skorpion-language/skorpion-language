@@ -129,4 +129,39 @@ document.addEventListener('DOMContentLoaded', function () {
             );
         }
     );
+
+    // ===== Reset all to default =====
+    const resetBtn = document.getElementById('resetSettings');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            // 1. Чистим все ключи настроек
+            Object.values(KEYS).forEach(key => localStorage.removeItem(key));
+
+            // 2. Применяем дефолты вручную (без перезагрузки)
+            applyTheme('system');
+            applyAccessibility('enabled');
+            applyMotion(prefersReduced ? 'enabled' : 'disabled');
+            document.documentElement.style.setProperty('--font-scale', FONT_SIZES.normal);
+            document.documentElement.style.setProperty('--line-height', LINE_HEIGHTS.normal);
+
+            // 3. Обновляем активные опции в списках
+            const defaults = {
+                themeList:       'system',
+                accessibility:   'enabled',
+                motionList:      prefersReduced ? 'enabled' : 'disabled',
+                fontSizeList:    'normal',
+                lineHeightList:  'normal',
+            };
+            Object.entries(defaults).forEach(([listId, value]) => {
+                const list = document.getElementById(listId);
+                if (!list) return;
+                list.querySelectorAll('.option').forEach(opt => {
+                    opt.classList.toggle(
+                        'is-active',
+                        opt.textContent.trim().toLowerCase() === value
+                    );
+                });
+            });
+        });
+    }
 });
